@@ -39,16 +39,27 @@ class ModelMetadataResponse(BaseModel):
 ShapeDimension: TypeAlias = Annotated[int, Field(ge=0)]
 
 
+ParameterValue: TypeAlias = str | int | float | bool
+
+
 class InferenceTensorRequest(BaseModel):
     name: str
     shape: list[ShapeDimension]
     datatype: str
     data: TensorData
+    parameters: dict[str, ParameterValue] | None = None
+
+
+class RequestedOutput(BaseModel):
+    name: str
+    parameters: dict[str, ParameterValue] | None = None
 
 
 class InferenceRequest(BaseModel):
     id: str | None = None
     inputs: list[InferenceTensorRequest]
+    outputs: list[RequestedOutput] | None = None
+    parameters: dict[str, ParameterValue] | None = None
 
 
 class InferenceTensorResponse(BaseModel):

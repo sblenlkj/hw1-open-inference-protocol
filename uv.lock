@@ -755,7 +755,6 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
-    { name = "grpcio" },
     { name = "onnx" },
     { name = "onnxruntime" },
     { name = "uvicorn" },
@@ -763,16 +762,18 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "grpcio-tools" },
     { name = "httpx2" },
     { name = "locust" },
     { name = "pytest" },
+]
+grpc = [
+    { name = "grpcio" },
+    { name = "grpcio-tools" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
-    { name = "grpcio", specifier = ">=1.84" },
     { name = "onnx", specifier = ">=1.17" },
     { name = "onnxruntime", specifier = ">=1.22" },
     { name = "uvicorn", specifier = ">=0.34" },
@@ -780,10 +781,13 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "grpcio-tools", specifier = ">=1.84" },
     { name = "httpx2" },
     { name = "locust", specifier = ">=2.40" },
     { name = "pytest", specifier = ">=8.3" },
+]
+grpc = [
+    { name = "grpcio", specifier = ">=1.84" },
+    { name = "grpcio-tools", specifier = ">=1.84" },
 ]
 
 [[package]]

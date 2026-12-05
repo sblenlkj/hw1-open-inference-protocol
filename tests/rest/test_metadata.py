@@ -46,3 +46,15 @@ def test_unknown_model_metadata(client: TestClient) -> None:
     response = client.get("/v2/models/unknown")
 
     assert response.status_code == 404
+
+
+def test_versioned_metadata(client: TestClient) -> None:
+    response = client.get("/v2/models/titanic/versions/1")
+    assert response.status_code == 200
+    assert response.json() == client.get("/v2/models/titanic").json()
+
+
+def test_unknown_metadata_version(client: TestClient) -> None:
+    response = client.get("/v2/models/titanic/versions/2")
+    assert response.status_code == 404
+    assert response.json() == {"error": "Model version not found"}

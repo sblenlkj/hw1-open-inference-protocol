@@ -63,7 +63,7 @@ def test_infer_rejects_wrong_data_size(client: TestClient) -> None:
     )
 
     assert response.status_code == 400
-    assert "requires 12" in response.json()["detail"]
+    assert "requires 12" in response.json()["error"]
 
 
 def test_infer_rejects_unsupported_datatype(client: TestClient) -> None:
@@ -84,7 +84,7 @@ def test_infer_rejects_unsupported_datatype(client: TestClient) -> None:
     )
 
     assert response.status_code == 400
-    assert "expects datatype FP32" in response.json()["detail"]
+    assert "expects datatype FP32" in response.json()["error"]
 
 
 def test_infer_rejects_unknown_input_name(client: TestClient) -> None:
@@ -105,7 +105,7 @@ def test_infer_rejects_unknown_input_name(client: TestClient) -> None:
     )
 
     assert response.status_code == 400
-    assert "Expected inputs" in response.json()["detail"]
+    assert "Expected inputs" in response.json()["error"]
 
 
 def test_infer_rejects_wrong_feature_dimension(client: TestClient) -> None:
@@ -126,7 +126,7 @@ def test_infer_rejects_wrong_feature_dimension(client: TestClient) -> None:
     )
 
     assert response.status_code == 400
-    assert "Dimension 1 must be 6" in response.json()["detail"]
+    assert "Dimension 1 must be 6" in response.json()["error"]
 
 
 def test_infer_rejects_wrong_input_datatype(client: TestClient) -> None:
@@ -147,7 +147,7 @@ def test_infer_rejects_wrong_input_datatype(client: TestClient) -> None:
     )
 
     assert response.status_code == 400
-    assert "expects datatype FP32" in response.json()["detail"]
+    assert "expects datatype FP32" in response.json()["error"]
 
 
 def test_infer_rejects_empty_inputs(client: TestClient) -> None:
@@ -157,7 +157,7 @@ def test_infer_rejects_empty_inputs(client: TestClient) -> None:
     )
 
     assert response.status_code == 400
-    assert "Expected inputs" in response.json()["detail"]
+    assert "Expected inputs" in response.json()["error"]
 
 
 def test_infer_rejects_duplicate_input_names(client: TestClient) -> None:
@@ -174,7 +174,7 @@ def test_infer_rejects_duplicate_input_names(client: TestClient) -> None:
     )
 
     assert response.status_code == 400
-    assert response.json()["detail"] == "Duplicate input names are not allowed"
+    assert response.json()["error"] == "Duplicate input names are not allowed"
 
 
 def test_infer_rejects_negative_shape_dimension(client: TestClient) -> None:
@@ -194,7 +194,8 @@ def test_infer_rejects_negative_shape_dimension(client: TestClient) -> None:
         json=payload,
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+    assert isinstance(response.json()["error"], str)
 
 
 def test_infer_rejects_missing_inputs_field(client: TestClient) -> None:
@@ -203,7 +204,8 @@ def test_infer_rejects_missing_inputs_field(client: TestClient) -> None:
         json={"id": "missing-inputs"},
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+    assert isinstance(response.json()["error"], str)
 
 
 def test_infer_rejects_malformed_json(client: TestClient) -> None:
@@ -213,7 +215,8 @@ def test_infer_rejects_malformed_json(client: TestClient) -> None:
         headers={"content-type": "application/json"},
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+    assert isinstance(response.json()["error"], str)
 
 
 def test_infer_unknown_model(client: TestClient) -> None:
@@ -223,3 +226,71 @@ def test_infer_unknown_model(client: TestClient) -> None:
     )
 
     assert response.status_code == 404
+
+
+def test_versioned_inference(client: TestClient) -> None:
+    response = client.post("/v2/models/titanic/versions/1/infer", json=VALID_PAYLOAD)
+    assert response.status_code == 200
+    assert response.json()["model_version"] == "1"
+
+
+def test_unknown_version(client: TestClient) -> None:
+    response = client.post("/v2/models/titanic/versions/2/infer", json=VALID_PAYLOAD)
+    assert response.status_code == 404
+    assert response.json() == {"error": "Model version not found"}
+
+
+def test_requested_output(client: TestClient) -> None:
+    response = client.post(
+        "/v2/models/titanic/infer",
+        json={**VALID_PAYLOAD, "outputs": [{"name": "probabilities"}]},
+    )
+    assert response.status_code == 200
+    assert [t["name"] for t in response.json()["outputs"]] == ["probabilities"]
+
+
+def test_unknown_output(client: TestClient) -> None:
+    response = client.post(
+        "/v2/models/titanic/infer",
+        json={**VALID_PAYLOAD, "outputs": [{"name": "unknown"}]},
+    )
+    assert response.status_code == 400
+    assert "error" in response.json()
+
+
+def test_unsupported_parameters(client: TestClient) -> None:
+    response = client.post(
+        "/v2/models/titanic/infer",
+        json={**VALID_PAYLOAD, "parameters": {"custom": True}},
+    )
+    assert response.status_code == 400
+    assert "error" in response.json()
+
+
+def test_flattened_batch(client: TestClient) -> None:
+    response = client.post(
+        "/v2/models/titanic/infer",
+        json={"inputs": [{"name": "input", "datatype": "FP32",
+                         "shape": [2, 6], "data": [1, 29, 0, 0, 100, 0, 3, 30, 0, 0, 8, 1]}]},
+    )
+    assert response.status_code == 200
+    assert response.json()["outputs"][0]["data"] == [1, 0]
+    assert "id" not in response.json()
+
+
+def test_empty_batch(client: TestClient) -> None:
+    response = client.post(
+        "/v2/models/titanic/infer",
+        json={"inputs": [{"name": "input", "datatype": "FP32", "shape": [0, 6], "data": []}]},
+    )
+    assert response.status_code == 400
+    assert "error" in response.json()
+
+
+def test_fp32_overflow(client: TestClient) -> None:
+    response = client.post(
+        "/v2/models/titanic/infer",
+        json={"inputs": [{"name": "input", "datatype": "FP32", "shape": [1, 6], "data": [1e100]*6}]},
+    )
+    assert response.status_code == 400
+    assert "error" in response.json()

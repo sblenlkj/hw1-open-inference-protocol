@@ -10,7 +10,6 @@ docker run --rm \
   --cpus=4 \
   --memory=16g \
   -p 8000:8000 \
-  -p 8081:8081 \
   inference-server:local
 ```
 

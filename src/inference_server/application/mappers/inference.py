@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from math import prod
 
 import numpy as np
 from numpy.typing import NDArray
@@ -100,9 +101,16 @@ def inputs_to_numpy(
         if dtype is None:
             raise ValueError(f"Unsupported datatype: {tensor.datatype}")
 
-        array = np.asarray(tensor.data, dtype=dtype)
+        try:
+            with np.errstate(over="raise", invalid="raise"):
+                array = np.asarray(tensor.data, dtype=dtype)
+        except (TypeError, OverflowError, FloatingPointError) as exc:
+            raise ValueError("Invalid tensor values") from exc
 
-        expected_size = int(np.prod(tensor.shape))
+        if np.issubdtype(dtype, np.floating) and not np.isfinite(array).all():
+            raise ValueError("Tensor values must be finite")
+
+        expected_size = prod(tensor.shape)
         if array.size != expected_size:
             raise ValueError(
                 f"Tensor {tensor.name!r} has {array.size} values, "
@@ -125,6 +133,8 @@ def numpy_outputs_to_response(
     response_outputs: list[InferenceTensorResponse] = []
 
     for name, array in zip(output_names, outputs, strict=True):
+        if np.issubdtype(array.dtype, np.floating) and not np.isfinite(array).all():
+            raise ValueError("Model produced non-finite output values")
         datatype = NUMPY_TO_OPEN_INFERENCE.get(array.dtype)
         if datatype is None:
             raise ValueError(f"Unsupported output dtype: {array.dtype}")

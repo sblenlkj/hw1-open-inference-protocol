@@ -1,9 +1,12 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from inference_server.api.grpc.server import create_grpc_server
+# from inference_server.api.grpc.server import create_grpc_server
 from inference_server.api.v2 import router as v2_router
 from inference_server.application.runtime.model_runtime import ModelRuntime
 from inference_server.core.settings import settings
@@ -19,13 +22,14 @@ async def lifespan(app: FastAPI):
     runtime.load()
     app.state.model_runtime = runtime
 
-    grpc_server = create_grpc_server(runtime, settings)
-    grpc_server.start()
+    # gRPC experiment is disabled; see docs/grpc.md.
+    # grpc_server = create_grpc_server(runtime, settings)
+    # grpc_server.start()
 
     try:
         yield
     finally:
-        grpc_server.stop(grace=5).wait()
+        # grpc_server.stop(grace=5).wait()
         runtime.unload()
 
 
@@ -34,6 +38,20 @@ app = FastAPI(
     version=settings.server_version,
     lifespan=lifespan,
 )
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": str(exc.detail)},
+        headers=exc.headers,
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+    return JSONResponse(status_code=400, content={"error": str(exc)})
+
 
 app.include_router(v2_router)
 

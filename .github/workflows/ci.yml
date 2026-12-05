@@ -25,8 +25,11 @@ jobs:
       - name: Install dependencies
         run: uv sync --frozen
 
-      - name: Run tests
-        run: uv run pytest -v
+      - name: Run REST tests
+        run: uv run --frozen pytest tests/rest -v
+
+      # - name: Run gRPC experiment tests
+      #   run: uv run --frozen --group grpc pytest tests/grpc_api -v
 
   container:
     runs-on: ubuntu-latest

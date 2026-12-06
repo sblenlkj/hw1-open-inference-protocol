@@ -1,0 +1,35 @@
+apiVersion: batch/v1
+kind: Job
+
+metadata:
+  name: model-download
+
+spec:
+  backoffLimit: 3
+
+  template:
+    spec:
+      restartPolicy: Never
+
+      containers:
+        - name: download
+          image: curlimages/curl:8.12.1
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              curl --fail --location --show-error --silent \
+                --retry 3 --connect-timeout 15 --max-time 120 \
+                --output /models/titanic.onnx.tmp \
+                'https://huggingface.co/Prahsant/argus-doors-titanic/resolve/main/model.onnx?download=true'
+              test -s /models/titanic.onnx.tmp
+              mv /models/titanic.onnx.tmp /models/titanic.onnx
+              ls -l /models/titanic.onnx
+
+          volumeMounts:
+            - name: model-storage
+              mountPath: /models
+
+      volumes:
+        - name: model-storage
+          persistentVolumeClaim:
+            claimName: inference-data

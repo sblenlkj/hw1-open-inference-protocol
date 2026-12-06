@@ -1,3 +1,4 @@
+import os
 from dataclasses import dataclass
 
 
@@ -14,5 +15,14 @@ class Settings:
     grpc_host: str = "0.0.0.0"
     grpc_port: int = 8081
 
+    @classmethod
+    def from_env(cls) -> "Settings":
+        defaults = cls()
+        return cls(
+            server_version=os.getenv("SERVER_VERSION", defaults.server_version),
+            model_name=os.getenv("MODEL_NAME", defaults.model_name),
+            model_path=os.getenv("MODEL_PATH", defaults.model_path),
+        )
 
-settings = Settings()
+
+settings = Settings.from_env()

@@ -762,13 +762,13 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "grpcio-tools" },
     { name = "httpx2" },
     { name = "locust" },
     { name = "pytest" },
 ]
 grpc = [
     { name = "grpcio" },
-    { name = "grpcio-tools" },
 ]
 
 [package.metadata]
@@ -781,14 +781,12 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "grpcio-tools", specifier = ">=1.84" },
     { name = "httpx2" },
     { name = "locust", specifier = ">=2.40" },
     { name = "pytest", specifier = ">=8.3" },
 ]
-grpc = [
-    { name = "grpcio", specifier = ">=1.84" },
-    { name = "grpcio-tools", specifier = ">=1.84" },
-]
+grpc = [{ name = "grpcio", specifier = ">=1.84" }]
 
 [[package]]
 name = "iniconfig"
